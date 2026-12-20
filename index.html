@@ -6,18 +6,17 @@
   <meta name="theme-color" content="#07131f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>GrönSkylt – Norra Hamnen, Helsingborg</title>
+  <title>GrönSkylt – Norra Hamnen, Helsingborg (HYC)</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./vendor/leaflet.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Honest prototype banner -->
+    <!-- Prototype banner -->
     <div class="demo-banner" role="status">
-      <span class="demo-pill">Exempeldata för ledig/upptagen · Riktig hamnkarta</span>
+      <span class="demo-pill">Exempeldata · Prototyp för HYC Norra Hamnen</span>
       <button type="button" id="resetDemoBtn" class="btn-reset-demo" title="Återställ exempeldata">Återställ demo</button>
     </div>
 
@@ -31,38 +30,40 @@
           </div>
           <div>
             <h1 class="brand-title">GrönSkylt</h1>
-            <p class="brand-sub">Norra Hamnen, Helsingborg · Digital grön/röd skylt</p>
+            <p class="brand-sub">Norra Hamnen, Helsingborg · HYC</p>
           </div>
         </div>
-        <a href="./v1/" class="v1-link" title="Öppna bevarad originalversion (v1)">Original v1 ↗</a>
+        <button type="button" id="openHarborInfoBtn" class="btn-harbor-info" title="Kontakt till hamnkapten & hamninfo">
+          ℹ️ Hamninfo · HYC
+        </button>
       </div>
 
-      <!-- Mode Switcher -->
+      <!-- 3-tab Mode Switcher -->
       <nav class="mode-tabs" role="tablist" aria-label="Välj vy">
         <button type="button" role="tab" id="tabGuest" class="mode-tab active" aria-selected="true" data-mode="guest">
-          <span class="tab-icon" aria-hidden="true">⛵</span>
+          <span aria-hidden="true">⛵</span>
           <span>Gästvy</span>
         </button>
         <button type="button" role="tab" id="tabOwner" class="mode-tab" aria-selected="false" data-mode="owner">
-          <span class="tab-icon" aria-hidden="true">🔑</span>
+          <span aria-hidden="true">🔑</span>
           <span>Platsägarvy</span>
+        </button>
+        <button type="button" role="tab" id="tabProfile" class="mode-tab" aria-selected="false" data-mode="profile">
+          <span aria-hidden="true">👤</span>
+          <span>Min båt</span>
         </button>
       </nav>
     </header>
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
-      <!-- ==================== GUEST VIEW ==================== -->
+      <!-- ==================== 1. GUEST VIEW ==================== -->
       <section id="guestView" class="view active" aria-labelledby="tabGuest">
+        <!-- Active Boat Profile Chip -->
+        <button type="button" id="boatProfileChip" class="boat-profile-chip"></button>
+
         <!-- Live summary strip -->
         <div class="summary-strip" id="summaryStrip" aria-live="polite"></div>
-
-        <!-- 3-way Subview Switcher -->
-        <div class="subview-tabs" role="tablist" aria-label="Visningsläge">
-          <button type="button" id="btnViewHarbor" class="subview-tab active" data-subview="harbor">🗺️ Hamnkarta</button>
-          <button type="button" id="btnViewPier" class="subview-tab" data-subview="pier">⚓ Bryggvy</button>
-          <button type="button" id="btnViewList" class="subview-tab" data-subview="list">📋 Lista</button>
-        </div>
 
         <!-- Boat fit filter bar -->
         <section class="filter-card" aria-label="Filtrera på din båt">
@@ -74,7 +75,7 @@
             <div class="filter-presets">
               <button type="button" class="preset-chip" data-boat-preset="none">Alla</button>
               <button type="button" class="preset-chip" data-boat-preset="day">2,5×7m</button>
-              <button type="button" class="preset-chip" data-boat-preset="sail">3,4×10m</button>
+              <button type="button" class="preset-chip" data-boat-preset="sail">3,5×11m</button>
               <button type="button" class="preset-chip" data-boat-preset="big">4,1×12m</button>
             </div>
           </div>
@@ -86,11 +87,11 @@
             </label>
             <label class="dim-field">
               <span class="dim-label">Längd <strong id="lengthVal">–</strong></span>
-              <input type="range" id="filterLength" min="0" max="14" step="0.5" value="0" aria-label="Båtlängd i meter" />
+              <input type="range" id="filterLength" min="0" max="13.5" step="0.5" value="0" aria-label="Båtlängd i meter" />
             </label>
             <label class="dim-field">
               <span class="dim-label">Djup <strong id="depthVal">–</strong></span>
-              <input type="range" id="filterDepth" min="0" max="5.0" step="0.1" value="0" aria-label="Djupgående i meter" />
+              <input type="range" id="filterDepth" min="0" max="4.5" step="0.1" value="0" aria-label="Djupgående i meter" />
             </label>
           </div>
 
@@ -100,10 +101,14 @@
                 <span class="dot green"></span> Bara lediga
               </button>
               <button type="button" id="togglePower" class="filter-toggle" aria-pressed="false">
-                ⚡ El vid platsen
+                ⚡ El
               </button>
             </div>
-            <span class="match-counter" id="matchCounter"></span>
+
+            <div class="view-switch" role="group" aria-label="Visningsläge">
+              <button type="button" id="btnViewMap" class="view-switch-btn active" data-subview="map">Karta</button>
+              <button type="button" id="btnViewList" class="view-switch-btn" data-subview="list">Lista</button>
+            </div>
           </div>
         </section>
 
@@ -115,51 +120,16 @@
           <span class="legend-item"><i class="dot blue"></i> Gäst</span>
         </div>
 
-        <!-- 1. REAL HARBOR MAP SUBVIEW (DEFAULT) -->
-        <div id="harborSubview" class="subview active">
-          <div class="map-frame">
-            <div id="harborMap" class="harbor-map" aria-label="Interaktiv karta över Norra Hamnen, Helsingborg"></div>
-
-            <!-- Floating Map Controls -->
-            <div class="map-controls-top">
-              <div class="map-layer-pills" role="group" aria-label="Kartlager">
-                <button type="button" id="btnLayerSat" class="map-pill active" data-layer="sat">Satellit</button>
-                <button type="button" id="btnLayerMap" class="map-pill" data-layer="map">Karta</button>
-              </div>
-              <button type="button" id="btnCenterMap" class="map-pill" title="Visa hela hamnen">⌖ Centrera</button>
-            </div>
-
-            <div class="map-info-chip">
-              Inlopp N 56.0485° E 12.6831° · Max 3 knop · Djup 4–6 m
-            </div>
-          </div>
-
-          <!-- Quick pier jump bar under map -->
-          <div class="pier-jump-bar" aria-label="Zooma till brygga">
-            <span class="pier-jump-label">Zooma:</span>
-            <button type="button" class="pier-jump-btn" data-zoom-pier="N">N</button>
-            <button type="button" class="pier-jump-btn" data-zoom-pier="A">A</button>
-            <button type="button" class="pier-jump-btn" data-zoom-pier="B">B</button>
-            <button type="button" class="pier-jump-btn" data-zoom-pier="C">C</button>
-            <button type="button" class="pier-jump-btn" data-zoom-pier="D">D</button>
-            <button type="button" class="pier-jump-btn" data-zoom-pier="E">E</button>
-            <button type="button" class="pier-jump-btn" data-zoom-pier="F">F</button>
-          </div>
-          <p class="map-footnote">
-            Brygggeometri från OpenStreetMap &amp; platsbredder från HYC Norra Hamnen Marina (A: 4,0–4,3 m · B–C: 3,5 m · D–E: 3,0 m · F: 2,5 m · N: &gt;4,0 m).
-          </p>
-        </div>
-
-        <!-- 2. PIER SCHEMATIC SUBVIEW -->
-        <div id="pierSubview" class="subview" hidden>
+        <!-- MAP SUBVIEW -->
+        <div id="mapSubview" class="subview active">
           <div class="harbor-direction">
-            <span>← Parapeten / Västra kajen</span>
+            <span>← Parapeten / Inlopp</span>
             <span>Hamnbassäng / Östra kajen →</span>
           </div>
           <div id="pierMapContainer" class="pier-map-container"></div>
         </div>
 
-        <!-- 3. LIST SUBVIEW -->
+        <!-- LIST SUBVIEW -->
         <div id="listSubview" class="subview" hidden>
           <div class="list-sort-bar">
             <span class="list-count" id="listCountLabel">Lediga platser</span>
@@ -172,7 +142,7 @@
         </div>
       </section>
 
-      <!-- ==================== OWNER VIEW ==================== -->
+      <!-- ==================== 2. OWNER VIEW ==================== -->
       <section id="ownerView" class="view" aria-labelledby="tabOwner" hidden>
         <div class="owner-card">
           <div class="owner-selector-row">
@@ -185,7 +155,7 @@
           <button type="button" id="flipSignBtn" class="flip-sign" aria-live="polite">
             <span class="bolt tl"></span><span class="bolt tr"></span>
             <span class="bolt bl"></span><span class="bolt br"></span>
-            <span class="flip-sign-kicker" id="flipSignKicker">TRYCK FÖR ATT VÄNDA SKYLTEN</span>
+            <span class="flip-sign-kicker">TRYCK FÖR ATT VÄNDA SKYLTEN</span>
             <span class="flip-sign-status" id="flipSignStatus">LEDIG FÖR GÄSTER</span>
             <span class="flip-sign-sub" id="flipSignSub">Ledig t.o.m. ...</span>
             <span class="flip-sign-hint">↺ Vänd skylt</span>
@@ -193,7 +163,6 @@
 
           <div id="ownerGuestNotice" class="owner-guest-notice" hidden></div>
 
-          <!-- 1-tap Duration Presets -->
           <div class="owner-section">
             <div class="owner-section-title">Hur länge är platsen ledig?</div>
             <div class="duration-grid" id="durationPresets">
@@ -210,27 +179,103 @@
             </label>
           </div>
 
-          <!-- Note for guests -->
           <div class="owner-section">
             <label for="ownerNoteInput" class="owner-section-title">Meddelande till gäster <span class="muted">(valfritt)</span></label>
             <textarea id="ownerNoteInput" class="note-input" rows="2" maxlength="160" placeholder="T.ex. El på stolpe 2, lägg gärna aktertampen i bojen..."></textarea>
           </div>
 
-          <!-- Guest Preview -->
           <div class="owner-section">
             <div class="owner-section-title">Så ser gäster din plats just nu</div>
             <div id="ownerGuestPreview" class="owner-preview-box"></div>
           </div>
 
           <button type="button" id="jumpToMapBtn" class="btn-jump-map">
-            Visa på hamnkartan →
+            Visa på bryggkartan →
           </button>
         </div>
       </section>
+
+      <!-- ==================== 3. MY BOAT / PROFILE VIEW ==================== -->
+      <section id="profileView" class="view" aria-labelledby="tabProfile" hidden>
+        <form id="boatProfileForm" class="profile-card">
+          <div class="profile-head">
+            <div>
+              <h2 class="profile-title">Min båt &amp; profil</h2>
+              <p class="profile-sub">Sparas lokalt i din mobil. Används för automatiskt filter och snabb bokning.</p>
+            </div>
+          </div>
+
+          <button type="button" id="fillBeneteauBtn" class="btn-example-boat">
+            ⛵ Fyll i exempel (Beneteau First 35)
+          </button>
+
+          <div class="field-group">
+            <label for="profBoatName" class="field-label">Båtmodell / båtnamn</label>
+            <input type="text" id="profBoatName" class="text-input" maxlength="50" placeholder="T.ex. Beneteau First 35" />
+          </div>
+
+          <div class="profile-dims-row">
+            <div class="field-group">
+              <label for="profWidth" class="field-label">Bredd (m)</label>
+              <input type="number" id="profWidth" class="text-input" min="0" max="10" step="0.1" placeholder="3.5" />
+            </div>
+            <div class="field-group">
+              <label for="profLength" class="field-label">Längd (m)</label>
+              <input type="number" id="profLength" class="text-input" min="0" max="40" step="0.1" placeholder="11.0" />
+            </div>
+            <div class="field-group">
+              <label for="profDepth" class="field-label">Djup (m)</label>
+              <input type="number" id="profDepth" class="text-input" min="0" max="8" step="0.1" placeholder="1.9" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="profMmsi" class="field-label">AIS / MMSI-nummer <span class="muted">(9 siffror, valfritt)</span></label>
+            <input type="text" id="profMmsi" class="text-input" inputmode="numeric" maxlength="9" placeholder="T.ex. 265512340" />
+            <div id="aisPreviewLink" class="ais-preview" hidden></div>
+          </div>
+
+          <div class="profile-contact-row">
+            <div class="field-group">
+              <label for="profEmail" class="field-label">E-post</label>
+              <input type="email" id="profEmail" class="text-input" placeholder="namn@exempel.se" />
+            </div>
+            <div class="field-group">
+              <label for="profPhone" class="field-label">Telefonnummer</label>
+              <input type="tel" id="profPhone" class="text-input" placeholder="070-123 45 67" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="profHomePort" class="field-label">Hemmahamn</label>
+            <input type="text" id="profHomePort" class="text-input" maxlength="60" placeholder="HYC – Norra Hamnen, Helsingborg" />
+          </div>
+
+          <label class="auto-filter-toggle">
+            <input type="checkbox" id="profAutoFilter" checked />
+            <span>
+              <strong>Filtrera automatiskt efter min båt</strong>
+              <small>Tonar ner för smala, korta eller grunda platser direkt i Gästvy</small>
+            </span>
+          </label>
+
+          <button type="submit" class="btn-primary">
+            Spara min båt &amp; visa passande platser →
+          </button>
+        </form>
+      </section>
+
+      <!-- Unobtrusive archive links -->
+      <footer class="archive-footer">
+        <span>Arkiv:</span>
+        <a href="./v1/">v1-original</a>
+        <span>·</span>
+        <a href="./v2/">v2-hamnkarta</a>
+      </footer>
     </main>
   </div>
 
-  <!-- BERTH DETAIL MODAL / BOTTOM SHEET -->
+  <!-- BERTH DETAIL & BOOKING MODAL -->
   <div id="berthModalBackdrop" class="modal-backdrop" hidden>
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalBerthTitle">
       <div class="modal-handle" aria-hidden="true"></div>
@@ -240,7 +285,7 @@
             <h2 id="modalBerthTitle" class="modal-title">A-04</h2>
             <span id="modalStatusBadge" class="status-pill">Ledig</span>
           </div>
-          <p id="modalPierName" class="modal-sub">Brygga A · Norra sidan</p>
+          <p id="modalPierName" class="modal-sub">Brygga A – Yttre</p>
         </div>
         <button type="button" id="closeModalBtn" class="btn-close-modal" aria-label="Stäng">✕</button>
       </div>
@@ -248,10 +293,77 @@
     </div>
   </div>
 
+  <!-- HARBOR INFO & HARBORMASTER MODAL (VERIFIED HYC DATA) -->
+  <div id="harborInfoBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="harborInfoTitle">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <h2 id="harborInfoTitle" class="modal-title" style="font-size:19px;">HYC – Norra Hamnen Marina</h2>
+          <p class="modal-sub">Parapeten 6, 252 67 Helsingborg</p>
+        </div>
+        <button type="button" id="closeHarborInfoBtn" class="btn-close-modal" aria-label="Stäng">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="harbor-actions-grid">
+          <a href="tel:+46708184893" class="harbor-action-btn primary">
+            <span>📞 Ring hamnkapten</span>
+            <small>+46 70 818 48 93</small>
+          </a>
+          <a href="mailto:hamnkapten@hyc.se" class="harbor-action-btn">
+            <span>✉️ Mejla hamnkapten</span>
+            <small>hamnkapten@hyc.se</small>
+          </a>
+          <a href="https://hyc.se/gasthamnen/" target="_blank" rel="noopener" class="harbor-action-btn">
+            <span>🌐 Öppna hyc.se</span>
+            <small>Gästhamn &amp; info ↗</small>
+          </a>
+          <a href="mailto:info@hyc.se" class="harbor-action-btn">
+            <span>🏛️ HYC Kansli</span>
+            <small>info@hyc.se</small>
+          </a>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-box">
+            <div class="spec-box-label">Inlopp</div>
+            <div class="spec-box-val" style="font-size:13px;">N 56.0485° E 12.6831°</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-box-label">Djup &amp; fart</div>
+            <div class="spec-box-val" style="font-size:13px;">4–6 m · Max 3 knop</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-box-label">Hamnkontor</div>
+            <div class="spec-box-val" style="font-size:12.5px;">Vard 09–12 (högsäs. 09–17)</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-box-label">Y-bommar</div>
+            <div class="spec-box-val" style="font-size:13px;">Max 8 ton båtvikt</div>
+          </div>
+        </div>
+
+        <div class="fee-table-box">
+          <div class="fee-table-title">Gästhamnsavgifter (HYC 2025)</div>
+          <div class="fee-row"><span>Båtlängd &lt; 10 m (&lt; 32 fot)</span><strong>295 kr / dygn</strong></div>
+          <div class="fee-row"><span>Båtlängd 10,1 – 14 m (33–45 fot)</span><strong>440 kr / dygn</strong></div>
+          <div class="fee-row"><span>Båtlängd 14,1 – 18 m (46–59 fot)</span><strong>575 kr / dygn</strong></div>
+          <div class="fee-row"><span>Kort stopp (&lt; 3 timmar, alla storlekar)</span><strong>180 kr</strong></div>
+          <p class="fee-note">Inkluderar el, vatten, toalett, dusch, bastu (HYC klubbhus vid Brygga C) samt gratis Wi-Fi. Ordinarie betalning sker via <a href="https://www.tallyweb.dk/norra-hamnen" target="_blank" rel="noopener">tallyweb.dk/norra-hamnen ↗</a>.</p>
+        </div>
+
+        <div class="owner-note-box">
+          <div class="owner-note-label">Service i hamnen</div>
+          <div>Sjömack (bensin/diesel), mastkran och sugtömning finns norr om inloppet. Grillplats &amp; tvättstuga vid klubbhuset. Felanmälan: <a href="mailto:felanmalan@hyc.se" style="color:#7dd3fc;">felanmalan@hyc.se</a>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast feedback -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./vendor/leaflet.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

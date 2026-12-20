@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07131f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>GrönSkylt – Norra Hamnen, Helsingborg</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./vendor/leaflet.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Honest prototype banner -->
+    <div class="demo-banner" role="status">
+      <span class="demo-pill">Exempeldata för ledig/upptagen · Riktig hamnkarta</span>
+      <button type="button" id="resetDemoBtn" class="btn-reset-demo" title="Återställ exempeldata">Återställ demo</button>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">
+            <span class="badge-half green"></span>
+            <span class="badge-half red"></span>
+          </div>
+          <div>
+            <h1 class="brand-title">GrönSkylt</h1>
+            <p class="brand-sub">Norra Hamnen, Helsingborg · Digital grön/röd skylt</p>
+          </div>
+        </div>
+        <a href="./v1/" class="v1-link" title="Öppna bevarad originalversion (v1)">Original v1 ↗</a>
+      </div>
+
+      <!-- Mode Switcher -->
+      <nav class="mode-tabs" role="tablist" aria-label="Välj vy">
+        <button type="button" role="tab" id="tabGuest" class="mode-tab active" aria-selected="true" data-mode="guest">
+          <span class="tab-icon" aria-hidden="true">⛵</span>
+          <span>Gästvy</span>
+        </button>
+        <button type="button" role="tab" id="tabOwner" class="mode-tab" aria-selected="false" data-mode="owner">
+          <span class="tab-icon" aria-hidden="true">🔑</span>
+          <span>Platsägarvy</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <!-- ==================== GUEST VIEW ==================== -->
+      <section id="guestView" class="view active" aria-labelledby="tabGuest">
+        <!-- Live summary strip -->
+        <div class="summary-strip" id="summaryStrip" aria-live="polite"></div>
+
+        <!-- 3-way Subview Switcher -->
+        <div class="subview-tabs" role="tablist" aria-label="Visningsläge">
+          <button type="button" id="btnViewHarbor" class="subview-tab active" data-subview="harbor">🗺️ Hamnkarta</button>
+          <button type="button" id="btnViewPier" class="subview-tab" data-subview="pier">⚓ Bryggvy</button>
+          <button type="button" id="btnViewList" class="subview-tab" data-subview="list">📋 Lista</button>
+        </div>
+
+        <!-- Boat fit filter bar -->
+        <section class="filter-card" aria-label="Filtrera på din båt">
+          <div class="filter-head">
+            <div class="filter-title-wrap">
+              <span class="filter-title">Passar min båt</span>
+              <span class="filter-active-badge" id="filterActiveBadge" hidden>Aktivt</span>
+            </div>
+            <div class="filter-presets">
+              <button type="button" class="preset-chip" data-boat-preset="none">Alla</button>
+              <button type="button" class="preset-chip" data-boat-preset="day">2,5×7m</button>
+              <button type="button" class="preset-chip" data-boat-preset="sail">3,4×10m</button>
+              <button type="button" class="preset-chip" data-boat-preset="big">4,1×12m</button>
+            </div>
+          </div>
+
+          <div class="dims-grid">
+            <label class="dim-field">
+              <span class="dim-label">Bredd <strong id="widthVal">–</strong></span>
+              <input type="range" id="filterWidth" min="0" max="4.5" step="0.1" value="0" aria-label="Båtbredd i meter" />
+            </label>
+            <label class="dim-field">
+              <span class="dim-label">Längd <strong id="lengthVal">–</strong></span>
+              <input type="range" id="filterLength" min="0" max="14" step="0.5" value="0" aria-label="Båtlängd i meter" />
+            </label>
+            <label class="dim-field">
+              <span class="dim-label">Djup <strong id="depthVal">–</strong></span>
+              <input type="range" id="filterDepth" min="0" max="5.0" step="0.1" value="0" aria-label="Djupgående i meter" />
+            </label>
+          </div>
+
+          <div class="filter-toggles-row">
+            <div class="toggle-group">
+              <button type="button" id="toggleOnlyFree" class="filter-toggle" aria-pressed="false">
+                <span class="dot green"></span> Bara lediga
+              </button>
+              <button type="button" id="togglePower" class="filter-toggle" aria-pressed="false">
+                ⚡ El vid platsen
+              </button>
+            </div>
+            <span class="match-counter" id="matchCounter"></span>
+          </div>
+        </section>
+
+        <!-- Legend -->
+        <div class="legend-bar" aria-label="Färgförklaring">
+          <span class="legend-item"><i class="dot green"></i> Ledig</span>
+          <span class="legend-item"><i class="dot amber"></i> &lt;3h kvar</span>
+          <span class="legend-item"><i class="dot red"></i> Upptagen</span>
+          <span class="legend-item"><i class="dot blue"></i> Gäst</span>
+        </div>
+
+        <!-- 1. REAL HARBOR MAP SUBVIEW (DEFAULT) -->
+        <div id="harborSubview" class="subview active">
+          <div class="map-frame">
+            <div id="harborMap" class="harbor-map" aria-label="Interaktiv karta över Norra Hamnen, Helsingborg"></div>
+
+            <!-- Floating Map Controls -->
+            <div class="map-controls-top">
+              <div class="map-layer-pills" role="group" aria-label="Kartlager">
+                <button type="button" id="btnLayerSat" class="map-pill active" data-layer="sat">Satellit</button>
+                <button type="button" id="btnLayerMap" class="map-pill" data-layer="map">Karta</button>
+              </div>
+              <button type="button" id="btnCenterMap" class="map-pill" title="Visa hela hamnen">⌖ Centrera</button>
+            </div>
+
+            <div class="map-info-chip">
+              Inlopp N 56.0485° E 12.6831° · Max 3 knop · Djup 4–6 m
+            </div>
+          </div>
+
+          <!-- Quick pier jump bar under map -->
+          <div class="pier-jump-bar" aria-label="Zooma till brygga">
+            <span class="pier-jump-label">Zooma:</span>
+            <button type="button" class="pier-jump-btn" data-zoom-pier="N">N</button>
+            <button type="button" class="pier-jump-btn" data-zoom-pier="A">A</button>
+            <button type="button" class="pier-jump-btn" data-zoom-pier="B">B</button>
+            <button type="button" class="pier-jump-btn" data-zoom-pier="C">C</button>
+            <button type="button" class="pier-jump-btn" data-zoom-pier="D">D</button>
+            <button type="button" class="pier-jump-btn" data-zoom-pier="E">E</button>
+            <button type="button" class="pier-jump-btn" data-zoom-pier="F">F</button>
+          </div>
+          <p class="map-footnote">
+            Brygggeometri från OpenStreetMap &amp; platsbredder från HYC Norra Hamnen Marina (A: 4,0–4,3 m · B–C: 3,5 m · D–E: 3,0 m · F: 2,5 m · N: &gt;4,0 m).
+          </p>
+        </div>
+
+        <!-- 2. PIER SCHEMATIC SUBVIEW -->
+        <div id="pierSubview" class="subview" hidden>
+          <div class="harbor-direction">
+            <span>← Parapeten / Västra kajen</span>
+            <span>Hamnbassäng / Östra kajen →</span>
+          </div>
+          <div id="pierMapContainer" class="pier-map-container"></div>
+        </div>
+
+        <!-- 3. LIST SUBVIEW -->
+        <div id="listSubview" class="subview" hidden>
+          <div class="list-sort-bar">
+            <span class="list-count" id="listCountLabel">Lediga platser</span>
+            <div class="sort-pills">
+              <button type="button" class="sort-pill active" data-sort="time">Längst tid</button>
+              <button type="button" class="sort-pill" data-sort="width">Bredast</button>
+            </div>
+          </div>
+          <div id="berthListContainer" class="berth-list-container"></div>
+        </div>
+      </section>
+
+      <!-- ==================== OWNER VIEW ==================== -->
+      <section id="ownerView" class="view" aria-labelledby="tabOwner" hidden>
+        <div class="owner-card">
+          <div class="owner-selector-row">
+            <label for="ownerBerthSelect" class="owner-select-label">Min båtplats</label>
+            <select id="ownerBerthSelect" class="owner-select"></select>
+          </div>
+          <div class="owner-berth-specs" id="ownerBerthSpecs"></div>
+
+          <!-- Big Tactile Green/Red Flip Sign -->
+          <button type="button" id="flipSignBtn" class="flip-sign" aria-live="polite">
+            <span class="bolt tl"></span><span class="bolt tr"></span>
+            <span class="bolt bl"></span><span class="bolt br"></span>
+            <span class="flip-sign-kicker" id="flipSignKicker">TRYCK FÖR ATT VÄNDA SKYLTEN</span>
+            <span class="flip-sign-status" id="flipSignStatus">LEDIG FÖR GÄSTER</span>
+            <span class="flip-sign-sub" id="flipSignSub">Ledig t.o.m. ...</span>
+            <span class="flip-sign-hint">↺ Vänd skylt</span>
+          </button>
+
+          <div id="ownerGuestNotice" class="owner-guest-notice" hidden></div>
+
+          <!-- 1-tap Duration Presets -->
+          <div class="owner-section">
+            <div class="owner-section-title">Hur länge är platsen ledig?</div>
+            <div class="duration-grid" id="durationPresets">
+              <button type="button" class="dur-btn" data-preset="today18">Idag till 18:00</button>
+              <button type="button" class="dur-btn" data-preset="overnight">Över natten<small>imorgon 12:00</small></button>
+              <button type="button" class="dur-btn" data-preset="weekend">Helgen<small>sön 18:00</small></button>
+              <button type="button" class="dur-btn" data-preset="3days">3 dygn</button>
+              <button type="button" class="dur-btn" data-preset="1week">1 vecka</button>
+            </div>
+
+            <label class="custom-time-row">
+              <span>Egen tid (ledig t.o.m.)</span>
+              <input type="datetime-local" id="ownerCustomUntil" class="datetime-input" />
+            </label>
+          </div>
+
+          <!-- Note for guests -->
+          <div class="owner-section">
+            <label for="ownerNoteInput" class="owner-section-title">Meddelande till gäster <span class="muted">(valfritt)</span></label>
+            <textarea id="ownerNoteInput" class="note-input" rows="2" maxlength="160" placeholder="T.ex. El på stolpe 2, lägg gärna aktertampen i bojen..."></textarea>
+          </div>
+
+          <!-- Guest Preview -->
+          <div class="owner-section">
+            <div class="owner-section-title">Så ser gäster din plats just nu</div>
+            <div id="ownerGuestPreview" class="owner-preview-box"></div>
+          </div>
+
+          <button type="button" id="jumpToMapBtn" class="btn-jump-map">
+            Visa på hamnkartan →
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BERTH DETAIL MODAL / BOTTOM SHEET -->
+  <div id="berthModalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalBerthTitle">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="modalBerthTitle" class="modal-title">A-04</h2>
+            <span id="modalStatusBadge" class="status-pill">Ledig</span>
+          </div>
+          <p id="modalPierName" class="modal-sub">Brygga A · Norra sidan</p>
+        </div>
+        <button type="button" id="closeModalBtn" class="btn-close-modal" aria-label="Stäng">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./vendor/leaflet.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
